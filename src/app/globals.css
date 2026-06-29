@@ -1,0 +1,18 @@
+  @import "tailwindcss";
+
+
+:root {
+  --background: beige;
+}
+
+.font-inter-tight {
+  font-family: var(--font-inter-tight);
+}
+
+.font-instrument-serif {
+  font-family: var(--font-instrument-serif);
+}
+
+body {
+  font-family: var(--font-inter-tight);
+}
