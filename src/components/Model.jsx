@@ -258,17 +258,7 @@ const Model = ({ mousePos }) => {
   const scrollProgress = useRef(0); // 0 → 1, written by ScrollTrigger
 
   return (
-    <section
-      style={{
-        position:      "fixed",
-        top:           0,
-        left:          0,
-        width:         "100%",
-        height:        "100vh",
-        pointerEvents: "none",
-        zIndex:        0,
-      }}
-    >
+    <section className=" w-full h-full fixed inset-0 z-[10] pointer-events-none">
       <Canvas
         camera={{ position: [0, 0, 5], fov: 45 }}
         gl={{

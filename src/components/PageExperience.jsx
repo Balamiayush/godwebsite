@@ -5,6 +5,9 @@ import gsap from "gsap";
 import ScrollTrigger from "gsap/ScrollTrigger";
 import Model from "./Model";
 import HeroSection from "./HeroSection";
+import ScrollBaseSection from "./ScrollBaseSection";
+import InformationSection from "./InformationSection";
+import WebGLSlider from "./WebGLSlider";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -253,7 +256,6 @@ const EndChapter = () => {
   );
 };
 
-// ─── Root ─────────────────────────────────────────────────────────────────
 const PageExperience = () => {
   const mousePos = useRef({ x: 0, y: 0 });
 
@@ -282,45 +284,16 @@ const PageExperience = () => {
 
   return (
     <>
-    <HeroSection/>
     
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link
-    rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght=700&family=Space+Mono&display=swap"
-  />
-
-  <div className="relative min-h-screen overflow-x-hidden bg-[#030201]">
-    {/* Void ember — single very faint radial at center, barely visible */}
-    <div
-      ref={emberRef}
-      className="pointer-events-none fixed left-1/2 top-1/2 z-0 h-[70vw] w-[70vw] -translate-x-1/2 -translate-y-1/2 scale-100 rounded-full opacity-4"
-      style={{
-        background: "radial-gradient(ellipse, #3D0A0A 0%, transparent 65%)",
-      }}
-    />
-
-    {/* Fixed model — always dead center, always massive */}
-    <div className="pointer-events-none fixed inset-0 z-[1]">
       <Model mousePos={mousePos} />
-    </div>
+    
+    <HeroSection/>
+    <InformationSection/>
+    <WebGLSlider/>
+    <ScrollBaseSection/>
+  
 
-    {/* Scroll chapters — stack vertically, z above model */}
-    <div className="relative z-[2]">
-      <OpenChapter />
-      {[
-        { word: "KUMARI",  sub: "she who cannot be named"          },
-        { word: "CHOSEN",  sub: "before she could speak her own name" },
-        { word: "DIVINE",  sub: "taleju bhawani made flesh"        },
-        { word: "WATCHED", sub: "the city looks to her window"     },
-        { word: "SILENT",  sub: "her voice belongs to the goddess now" },
-        { word: "MORTAL",  sub: "the first blood ends everything"  },
-      ].map((c, i) => (
-        <Chapter key={c.word} word={c.word} sub={c.sub} id={c.word.toLowerCase()} index={i} />
-      ))}
-      <EndChapter />
-    </div>
-  </div>
+ 
     </>
   );
 };
