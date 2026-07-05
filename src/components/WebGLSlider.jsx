@@ -4,7 +4,6 @@ import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import * as dat from "dat.gui";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -30,9 +29,22 @@ export default function WebGLSlider() {
   useEffect(() => {
     if (!canvasRef.current || !sliderRef.current) return;
 
-    const canvas = canvasRef.current;
-    const scene = new THREE.Scene();
-    const fov = 75;
+    let isMounted = true;
+    let gui = null;
+    let animationFrameId = null;
+    let triggerInstance = null;
+    let onMouseMove = null;
+    let handleResize = null;
+
+    const init = async () => {
+      if (typeof window === "undefined" || typeof document === "undefined") return;
+
+      const { default: dat } = await import("dat.gui");
+      if (!isMounted) return;
+
+      const canvas = canvasRef.current;
+      const scene = new THREE.Scene();
+      const fov = 75;
 
     const getCameraDistance = () =>
       window.innerHeight / (2 * Math.tan((fov * Math.PI) / 360));
@@ -61,24 +73,24 @@ export default function WebGLSlider() {
       hoverStrength: 25.0,
     };
 
-    const gui = new dat.GUI({ autoPlace: false });
-    gui.domElement.style.position = "fixed";
-    gui.domElement.style.top = "10px";
-    gui.domElement.style.right = "10px";
-    gui.domElement.style.zIndex = "2000";
-    document.body.appendChild(gui.domElement);
+      gui = new dat.GUI({ autoPlace: false });
+      gui.domElement.style.position = "fixed";
+      gui.domElement.style.top = "10px";
+      gui.domElement.style.right = "10px";
+      gui.domElement.style.zIndex = "2000";
+      document.body.appendChild(gui.domElement);
 
-    gui.add(settings, "bendFactor", 0, 0.002);
-    gui.add(settings, "hoverSpeed", 0, 10);
-    gui.add(settings, "hoverFrequency", 0, 30);
-    gui.add(settings, "hoverStrength", 0, 100);
+      gui.add(settings, "bendFactor", 0, 0.002);
+      gui.add(settings, "hoverSpeed", 0, 10);
+      gui.add(settings, "hoverFrequency", 0, 30);
+      gui.add(settings, "hoverStrength", 0, 100);
 
     const raycaster = new THREE.Raycaster();
     const targetMouse = new THREE.Vector2(-1, -1);
     const smoothMouse = new THREE.Vector2(-1, -1);
     let hoveredPlane = null;
 
-    const onMouseMove = (e) => {
+    onMouseMove = (e) => {
       targetMouse.x = (e.clientX / window.innerWidth) * 2 - 1;
       targetMouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
     };
@@ -209,7 +221,7 @@ export default function WebGLSlider() {
     const totalScrollWidth = (totalTitles - 1) * (itemWidth * 1.2);
     const startupTime = Date.now();
 
-    const triggerInstance = ScrollTrigger.create({
+      triggerInstance = ScrollTrigger.create({
       trigger: containerRef.current,
       start: "top top",
       end: () => `+=${totalScrollWidth}`,
@@ -257,10 +269,9 @@ export default function WebGLSlider() {
       }
     }
 
-    let time = 0;
-    let animationFrameId;
+      let time = 0;
 
-    const animate = () => {
+      const animate = () => {
       time += 0.016;
       smoothMouse.lerp(targetMouse, 0.1);
       checkHover();
@@ -271,7 +282,7 @@ export default function WebGLSlider() {
     };
     animate();
 
-    const handleResize = () => {
+    handleResize = () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       camera.position.z = getCameraDistance();
@@ -280,12 +291,26 @@ export default function WebGLSlider() {
     };
     window.addEventListener("resize", handleResize);
 
+      };
+      void init();
+
     return () => {
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("resize", handleResize);
-      cancelAnimationFrame(animationFrameId);
-      triggerInstance.kill();
-      gui.destroy();
+      isMounted = false;
+      if (typeof window !== "undefined" && onMouseMove) {
+        window.removeEventListener("mousemove", onMouseMove);
+      }
+      if (typeof window !== "undefined" && handleResize) {
+        window.removeEventListener("resize", handleResize);
+      }
+      if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+      }
+      if (triggerInstance) {
+        triggerInstance.kill();
+      }
+      if (gui) {
+        gui.destroy();
+      }
     };
   }, []);
 
