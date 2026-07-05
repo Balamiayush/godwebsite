@@ -10,10 +10,6 @@ import ScrollTrigger from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 
 // ─── Color stops mapped to scroll progress ────────────────────────────────
-// 0.0  → silver (start)
-// 0.33 → antique gold
-// 0.66 → deep bronze / dark maroon
-// 1.0  → near-black obsidian with red tint
 const COLOR_STOPS = [
   { progress: 0.00, color: new THREE.Color("#C8C8D0") }, // silver
   { progress: 0.33, color: new THREE.Color("#C9A84C") }, // temple gold
@@ -21,52 +17,23 @@ const COLOR_STOPS = [
   { progress: 1.00, color: new THREE.Color("#1A0A0A") }, // obsidian
 ];
 
-// Lerp between color stops based on 0–1 scroll progress
+// Reusable target color to prevent garbage collection on every single frame
+const TARGET_COLOR = new THREE.Color();
+
 function getScrollColor(progress) {
   for (let i = 0; i < COLOR_STOPS.length - 1; i++) {
     const a = COLOR_STOPS[i];
     const b = COLOR_STOPS[i + 1];
     if (progress >= a.progress && progress <= b.progress) {
       const t = (progress - a.progress) / (b.progress - a.progress);
-      return a.color.clone().lerp(b.color, t);
+      return TARGET_COLOR.copy(a.color).lerp(b.color, t);
     }
   }
-  return COLOR_STOPS[COLOR_STOPS.length - 1].color.clone();
+  return TARGET_COLOR.copy(COLOR_STOPS[COLOR_STOPS.length - 1].color);
 }
 
-// ─── Particle ring ────────────────────────────────────────────────────────
-const ParticleRing = ({ count = 120, radius = 2.8 }) => {
-  const meshRef = useRef();
-  const positions = useMemo(() => {
-    const arr = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const angle = (i / count) * Math.PI * 2;
-      const r = radius + (Math.random() - 0.5) * 0.6;
-      arr[i * 3]     = Math.cos(angle) * r;
-      arr[i * 3 + 1] = (Math.random() - 0.5) * 0.8;
-      arr[i * 3 + 2] = Math.sin(angle) * r;
-    }
-    return arr;
-  }, [count, radius]);
-
-  useFrame(({ clock }) => {
-    if (!meshRef.current) return;
-    meshRef.current.rotation.y = clock.getElapsedTime() * 0.08;
-    meshRef.current.rotation.x = Math.sin(clock.getElapsedTime() * 0.15) * 0.05;
-  });
-
-  return (
-    <points ref={meshRef}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial size={0.018} color="#aaaacc" transparent opacity={0.55} sizeAttenuation />
-    </points>
-  );
-};
-
 // ─── Dust motes ───────────────────────────────────────────────────────────
-const DustMotes = ({ count = 60 }) => {
+const DustMotes = ({ count = 50 }) => {
   const ref = useRef();
   const positions = useMemo(() => {
     const arr = new Float32Array(count * 3);
@@ -79,8 +46,9 @@ const DustMotes = ({ count = 60 }) => {
   }, [count]);
 
   useFrame(({ clock }) => {
-    if (!ref.current) return;
-    ref.current.rotation.y = clock.getElapsedTime() * 0.04;
+    if (ref.current) {
+      ref.current.rotation.y = clock.getElapsedTime() * 0.04;
+    }
   });
 
   return (
@@ -106,21 +74,28 @@ const CameraRig = ({ mousePos }) => {
   return null;
 };
 
-// ─── Model mesh — reads scroll progress every frame ───────────────────────
+// ─── Model mesh — Responsive Scale + Framerate Independent Updates ───────
 const ModelMesh = ({ scrollProgress }) => {
   const { scene } = useGLTF("/model.glb");
+  const { viewport } = useThree();
 
-  // Start silver
+  // Dynamically calculate scale based on viewport width to ensure responsiveness
+  const responsiveScale = useMemo(() => {
+    const baseScale = 0.15;
+    // Shrink scale slightly on narrow viewports (mobile)
+    return viewport.width < 4 ? baseScale * (viewport.width / 4) : baseScale;
+  }, [viewport.width]);
+
   const material = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
         color:              new THREE.Color("#C8C8D0"),
-        metalness:          1,
+        metalness:          0,
         roughness:          0.25,
         clearcoat:          1,
         clearcoatRoughness: 0.05,
         reflectivity:       1,
-        envMapIntensity:    3,
+        envMapIntensity:    2.5, // Slightly lower for optimal mobile performance
       }),
     []
   );
@@ -128,35 +103,26 @@ const ModelMesh = ({ scrollProgress }) => {
   useEffect(() => {
     scene.traverse((child) => {
       if (child.isMesh) {
-        child.material    = material;
-        child.castShadow  = true;
-        child.receiveShadow = true;
+        child.material = material;
       }
     });
   }, [scene, material]);
 
-  // Every frame: pull scroll progress → update material color smoothly
   useFrame(() => {
     const p = scrollProgress.current;
     const target = getScrollColor(p);
-    material.color.lerp(target, 0.06); // 0.06 = smooth lag, not instant snap
+    material.color.lerp(target, 0.06);
 
-    // Roughness also shifts: silver is polished, obsidian is matte
     const targetRoughness = 0.25 + p * 0.45;
     material.roughness += (targetRoughness - material.roughness) * 0.05;
 
-    // Metalness drops slightly at the dark end (stone-like)
     const targetMetal = 1.0 - p * 0.35;
     material.metalness += (targetMetal - material.metalness) * 0.05;
-
-    material.needsUpdate = false; // color/roughness don't need full recompile
   });
 
   return (
     <Float speed={1.8} rotationIntensity={0.3} floatIntensity={0.85}>
-      <group rotation={[0, 0, 0]} position={[0, 0, 0]}>
-        <primitive object={scene} scale={0.15} />
-      </group>
+      <primitive object={scene} scale={responsiveScale} />
     </Float>
   );
 };
@@ -193,18 +159,17 @@ const Scene = ({ mousePos, groupRef, scrollProgress }) => {
   useEffect(() => {
     if (!groupRef.current) return;
 
+    // Reset initial states
     gsap.set(groupRef.current.rotation, { y: 0, x: 0 });
     gsap.set(groupRef.current.scale,    { x: 1, y: 1, z: 1 });
 
-    // Rotation driven by scroll
     const rotTl = gsap.timeline({
       scrollTrigger: {
         trigger: document.body,
         start:   "top top",
         end:     "bottom bottom",
-        scrub:   2,
+        scrub:   1.5, // Slightly lower scrub latency for tighter responsiveness
         onUpdate: (self) => {
-          // Write scroll progress into the ref — ModelMesh reads it every frame
           scrollProgress.current = self.progress;
         },
       },
@@ -215,21 +180,23 @@ const Scene = ({ mousePos, groupRef, scrollProgress }) => {
       ease: "none",
     });
 
-    // Scale: starts at 1, grows slightly to 1.12 at mid-scroll, returns to 0.92
     const scaleTl = gsap.timeline({
       scrollTrigger: {
         trigger: document.body,
         start:   "top top",
         end:     "bottom bottom",
-        scrub:   3,
+        scrub:   2,
       },
     });
+    
     scaleTl
-      .to(groupRef.current.scale, { x: 1.12, y: 1.12, z: 1.12, ease: "sine.inOut" })
-      .to(groupRef.current.scale, { x: 0.92, y: 0.92, z: 0.92, ease: "sine.inOut" });
+      .to(groupRef.current.scale, { x: 1.1, y: 1.1, z: 1.1, ease: "sine.inOut" })
+      .to(groupRef.current.scale, { x: 0.9, y: 0.9, z: 0.9, ease: "sine.inOut" });
 
+    // Clean up triggers gracefully to avoid serious memory leaks
     return () => {
-      
+      rotTl.scrollTrigger?.kill();
+      scaleTl.scrollTrigger?.kill();
     };
   }, [groupRef, scrollProgress]);
 
@@ -238,7 +205,6 @@ const Scene = ({ mousePos, groupRef, scrollProgress }) => {
       <Environment preset="studio" />
       <AnimatedLights />
       <CameraRig mousePos={mousePos} />
-      {/* <ParticleRing /> */}
       <DustMotes />
 
       <group ref={groupRef}>
@@ -247,23 +213,25 @@ const Scene = ({ mousePos, groupRef, scrollProgress }) => {
         </Center>
       </group>
 
-      <Sparkles count={40} scale={5} size={1.2} speed={0.3} opacity={0.4} color="#ccccff" />
+      <Sparkles count={30} scale={5} size={1.2} speed={0.3} opacity={0.4} color="#ccccff" />
     </>
   );
 };
 
 // ─── Export ───────────────────────────────────────────────────────────────
 const Model = ({ mousePos }) => {
-  const modelRef      = useRef();
-  const scrollProgress = useRef(0); // 0 → 1, written by ScrollTrigger
+  const modelRef       = useRef();
+  const scrollProgress = useRef(0);
 
   return (
-    <section className=" w-full h-full fixed inset-0 z-[10] pointer-events-none">
+    <section className="w-full h-full fixed inset-0 z-[10] pointer-events-none">
       <Canvas
         camera={{ position: [0, 0, 5], fov: 45 }}
+        dpr={[1, 2]} // Performance: limits retina calculations on 3x screens
         gl={{
           antialias:           true,
           alpha:               true,
+          powerPreference:    "high-performance",
           toneMapping:         THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.1,
         }}

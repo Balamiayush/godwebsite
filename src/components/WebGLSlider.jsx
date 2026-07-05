@@ -13,12 +13,12 @@ if (typeof window !== "undefined") {
 const slideData = [
   { title: "Mount Fuji", src: "https://images.pexels.com/photos/36697124/pexels-photo-36697124.jpeg" },
   { title: "Lakha", src: "https://images.pexels.com/photos/30153989/pexels-photo-30153989.jpeg" },
-  { title: "Kumari", src: "https://images.unsplash.com/photo-1720867543317-4cb7a30e6b99?q=80&w=1169&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
-  { title: "Nara", src: "https://images.unsplash.com/photo-1764769759517-84efd7a6410d?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
-  { title: "Mahakali Dance", src: "https://images.unsplash.com/photo-1622598661631-3a46559a4817?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
-  { title: "Shirakawa", src: "https://images.unsplash.com/photo-1536098561742-ca998e48cbcc?q=80&w=536&auto=format&fit=crop" },
-  { title: "Itsukushima", src: "https://plus.unsplash.com/premium_photo-1666700698920-d2d2bba589f8?q=80&w=1032&auto=format&fit=crop" },
-  { title: "Kamakura", src: "https://images.unsplash.com/photo-1524413840807-0c3cb6fa808d?q=80&w=870&auto=format&fit=crop" },
+  { title: "Kumari", src: "https://images.unsplash.com/photo-1720867543317-4cb7a30e6b99?q=80&w=1169&auto=format&fit=crop" },
+  { title: "Nara", src: "https://images.unsplash.com/photo-1764769759517-84efd7a6410d?q=80&w=687&auto=format&fit=crop" },
+  { title: "Mahakali Dance", src: "https://images.unsplash.com/photo-1622598661631-3a46559a4817?q=80&w=687&auto=format&fit=crop" },
+  { title: "Shirakawa", src: "https://images.unsplash.com/photo-1536098561742-ca998e48cbcc?q=80&w=536&auto=format" },
+  { title: "Itsukushima", src: "https://plus.unsplash.com/premium_photo-1666700698920-d2d2bba589f8?q=80&w=1032&auto=format" },
+  { title: "Kamakura", src: "https://images.unsplash.com/photo-1524413840807-0c3cb6fa808d?q=80&w=870&auto=format" },
 ];
 
 export default function WebGLSlider() {
@@ -84,69 +84,70 @@ export default function WebGLSlider() {
     };
     window.addEventListener("mousemove", onMouseMove);
 
-const vertexShader = `
-  varying vec2 vUv;
-  uniform float uTime;
-  uniform float uBend;
-  uniform float uHover;
-  uniform vec2 uHoverPoint;
-  #define PI 3.14159265359
+    const vertexShader = `
+      varying vec2 vUv;
+      uniform float uTime;
+      uniform float uBend;
+      uniform float uHover;
+      uniform vec2 uHoverPoint;
+      #define PI 3.14159265359
 
-  void main() {
-    vUv = uv;
-    vec3 pos = position;
-    pos.x += sin(uv.y * PI) * uBend * 40.0;
-    if (uHover > 0.0) {
-      float d = distance(uv, uHoverPoint);
-      pos.z += sin(d * 10.0 - uTime * 3.0) * exp(-d * 3.0) * uHover * 25.0;
-    }
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
-  }
-`;
+      void main() {
+        vUv = uv;
+        vec3 pos = position;
+        pos.x += sin(uv.y * PI) * uBend * 40.0;
+        if (uHover > 0.0) {
+          float d = distance(uv, uHoverPoint);
+          pos.z += sin(d * 10.0 - uTime * 3.0) * exp(-d * 3.0) * uHover * 25.0;
+        }
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+      }
+    `;
 
-const fragmentShader = `
-  uniform sampler2D uTexture;
-  uniform float uHover;
-  uniform vec2 uHoverPoint;
-  uniform vec2 uMeshSize;      // Maps to your containerSize
-  uniform vec2 uTextureSize;   // Maps to your imageSize
-  varying vec2 vUv;
+    const fragmentShader = `
+      uniform sampler2D uTexture;
+      uniform float uHover;
+      uniform vec2 uHoverPoint;
+      uniform vec2 uMeshSize;      
+      uniform vec2 uTextureSize;   
+      varying vec2 vUv;
 
-  // Your custom GLSL cover function
-  vec2 cover(vec2 uv, vec2 containerSize, vec2 imageSize) {
-    float containerRatio = containerSize.x / containerSize.y;
-    float imageRatio = imageSize.x / imageSize.y;
-    vec2 scale;
-    vec2 offset;
-    
-    if(imageRatio > containerRatio) {
-      scale = vec2(containerSize.y / imageSize.y);
-      offset = vec2((containerSize.x - imageSize.x * scale.x) * 0.5, 0.0);
-    } else {
-      scale = vec2(containerSize.x / imageSize.x);
-      offset = vec2(0.0, (containerSize.y - imageSize.y * scale.y) * 0.5);
-    }
-    
-    vec2 adjustedUV = (uv * containerSize - offset) / (imageSize * scale);
-    return adjustedUV;
-  }
+      vec2 cover(vec2 uv, vec2 containerSize, vec2 imageSize) {
+        float containerRatio = containerSize.x / containerSize.y;
+        float imageRatio = imageSize.x / imageSize.y;
+        vec2 scale;
+        vec2 offset;
+        
+        if(imageRatio > containerRatio) {
+          scale = vec2(containerSize.y / imageSize.y);
+          offset = vec2((containerSize.x - imageSize.x * scale.x) * 0.5, 0.0);
+        } else {
+          scale = vec2(containerSize.x / imageSize.x);
+          offset = vec2(0.0, (containerSize.y - imageSize.y * scale.y) * 0.5);
+        }
+        
+        return (uv * containerSize - offset) / (imageSize * scale);
+      }
 
-  void main() {
-    // 1. Calculate the base object-fit aspect ratio correction
-    vec2 baseCoverUv = cover(vUv, uMeshSize, uTextureSize);
+      void main() {
+        // 1. Calculate and clamp the base object-fit UVs
+        vec2 coverUV = clamp(cover(vUv, uMeshSize, uTextureSize), vec2(0.001), vec2(0.999));
 
-    // 2. Compute chromatic aberration directions using standard UV positions
-    vec2 dir = normalize(vUv - uHoverPoint);
-    float shift = uHover * 0.01;
+        // 2. Compute chromatic aberration displacement direction
+        vec2 dir = normalize(vUv - uHoverPoint);
+        float shift = uHover * 0.01;
 
-    // 3. Apply the dynamic pixel distortion channel displacements
-    float r = texture2D(uTexture, cover(vUv + dir * shift, uMeshSize, uTextureSize)).r;
-    float g = texture2D(uTexture, baseCoverUv).g;
-    float b = texture2D(uTexture, cover(vUv - dir * shift, uMeshSize, uTextureSize)).b;
-    
-    gl_FragColor = vec4(r, g, b, 1.0);
-  }
-`;
+        // 3. Sample texture channels using clean offset coverUVs
+        vec4 color;
+        color.r = texture2D(uTexture, coverUV + dir * shift).r;
+        color.g = texture2D(uTexture, coverUV).g;
+        color.b = texture2D(uTexture, coverUV - dir * shift).b;
+        color.a = 1.0;
+        
+        gl_FragColor = color;
+      }
+    `;
+
     const planes = [];
     const textureLoader = new THREE.TextureLoader();
 
@@ -156,25 +157,34 @@ const fragmentShader = `
     const itemHeight = itemWidth * 0.565;
 
     slideData.forEach((slide, index) => {
-      const texture = textureLoader.load(slide.src);
-      texture.minFilter = THREE.LinearFilter;
-
-      const geometry = new THREE.PlaneGeometry(itemWidth, itemHeight, 32, 32);
+      // 1. Create the material first with fallback/empty vector sizes
       const material = new THREE.ShaderMaterial({
         uniforms: {
-       uTime: { value: 0 },
-  uTexture: { value: texture },
-  uBend: { value: 0 },
-  uHover: { value: 0 },
-  uHoverPoint: { value: new THREE.Vector2(0.5, 0.5) },
-  // Pass dimensions to compute object-fit coverage aspect ratios
-  uMeshSize: { value: new THREE.Vector2(itemWidth, itemHeight) },
-  uTextureSize: { value: new THREE.Vector2(1032, 582) } // Replace with your image's actual pixel width/height
+          uTime: { value: 0 },
+          uTexture: { value: null },
+          uBend: { value: 0 },
+          uHover: { value: 0 },
+          uHoverPoint: { value: new THREE.Vector2(0.5, 0.5) },
+          uMeshSize: { value: new THREE.Vector2(itemWidth, itemHeight) },
+          uTextureSize: { value: new THREE.Vector2(1, 1) }, // Fallback placeholder
         },
         vertexShader,
         fragmentShader,
       });
 
+      // 2. Asynchronously load texture and configure image dimensions + scaling quality
+      textureLoader.load(slide.src, (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        tex.generateMipmaps = true;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+
+        material.uniforms.uTexture.value = tex;
+        material.uniforms.uTextureSize.value.set(tex.image.width, tex.image.height);
+      });
+
+      const geometry = new THREE.PlaneGeometry(itemWidth, itemHeight, 32, 32);
       const plane = new THREE.Mesh(geometry, material);
       const initialLeft = (viewWidth * 0.225) + (index * itemWidth * 1.2);
       plane.position.x = initialLeft + itemWidth / 2 - viewWidth / 2;
@@ -185,10 +195,7 @@ const fragmentShader = `
       planes.push(plane);
     });
 
-    // ─── FIXED TIMELINE DISTANCES ─────────────────────────────────────────
     const totalTitles = slideData.length;
-    
-    // Explicitly mapping percentages to replicate original CSS structural properties
     const titlesTl = gsap.timeline({ paused: true }).fromTo(
       titlesListRef.current,
       { yPercent: 0 },
@@ -216,7 +223,6 @@ const fragmentShader = `
           velocity = 0;
         }
 
-        // Keep text animation synchronized with page progress
         titlesTl.progress(progress);
 
         planes.forEach((plane) => {
@@ -239,23 +245,14 @@ const fragmentShader = `
         const hit = hits[0].object;
         if (hoveredPlane !== hit) {
           if (hoveredPlane) {
-            gsap.to(hoveredPlane.material.uniforms.uHover, {
-              value: 0,
-              duration: 0.3,
-            });
+            gsap.to(hoveredPlane.material.uniforms.uHover, { value: 0, duration: 0.3 });
           }
           hoveredPlane = hit;
-          gsap.to(hit.material.uniforms.uHover, {
-            value: 1,
-            duration: 0.3,
-          });
+          gsap.to(hit.material.uniforms.uHover, { value: 1, duration: 0.3 });
         }
         hit.material.uniforms.uHoverPoint.value.copy(hits[0].uv);
       } else if (hoveredPlane) {
-        gsap.to(hoveredPlane.material.uniforms.uHover, {
-          value: 0,
-          duration: 0.3,
-        });
+        gsap.to(hoveredPlane.material.uniforms.uHover, { value: 0, duration: 0.3 });
         hoveredPlane = null;
       }
     }
@@ -293,16 +290,11 @@ const fragmentShader = `
   }, []);
 
   return (
-    <div ref={containerRef} className=" w-full min-h-screen overflow-hidden  antialiased select-none relative z-[100] py-[120px]">
+    <div ref={containerRef} className="w-full min-h-screen overflow-hidden antialiased select-none relative z-[100] py-[120px]">
       <canvas ref={canvasRef} className="absolute inset-0 z-10 pointer-events-auto" />
 
       <header className="fixed top-0 left-0 w-full hidden justify-between p-[2vw_2.5vw] z-[1000]">
-        <a 
-          href="https://codepen.io/ReGGae/live/povjKxV" 
-          target="_blank" 
-          rel="noopener noreferrer"
-          className="relative text-white no-underline text-base overflow-hidden group h-6 block"
-        >
+        <a href="https://codepen.io/ReGGae/live/povjKxV" target="_blank" rel="noopener noreferrer" className="relative text-white no-underline text-base overflow-hidden group h-6 block">
           <div className="transition-transform duration-[850ms] ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:-translate-y-full">fullscreen is best</div>
           <div className="absolute top-0 left-0 text-pink-300 transition-transform duration-[850ms] ease-[cubic-bezier(0.19,1,0.22,1)] translate-y-full group-hover:translate-y-0">fullscreen is best</div>
         </a>
@@ -335,20 +327,16 @@ const fragmentShader = `
         </div>
       </div>
 
-      {/* ─── OPTIMIZED FIXED TEXT REVEAL WRAPPER ───────────────────────────── */}
       <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[6vw] w-full overflow-hidden pointer-events-none z-[1000] mix-blend-difference">
         <div ref={titlesListRef} className="relative w-full text-center">
           {slideData.map((slide, index) => (
-            <div 
-              key={index} 
-              className="flex items-center justify-center text-[6vw] font-bold tracking-[-0.1vw] text-white uppercase h-[6vw] leading-none"
-            >
+            <div key={index} className="flex items-center justify-center text-[6vw] font-bold tracking-[-0.1vw] text-white uppercase h-[6vw] leading-none">
               {slide.title}
             </div>
           ))}
         </div>
       </div>
-      <div className="w-full h-[20vh] bg-white absolute bottom-0 "></div>
+      <div className="w-full h-1/2 lg:h-[20vh] bg-transparent absolute bottom-0 "></div>
     </div>
   );
 }

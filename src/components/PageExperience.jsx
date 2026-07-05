@@ -283,8 +283,9 @@ const PageExperience = () => {
   }, []);
 
   return (
-    <>
-    
+
+    <div  className="relative w-full min-h-screen overflow-x-hidden">
+
       <Model mousePos={mousePos} />
     
     <HeroSection/>
@@ -292,9 +293,10 @@ const PageExperience = () => {
     <WebGLSlider/>
     <ScrollBaseSection/>
   
+    </div>
 
  
-    </>
+
   );
 };
 
