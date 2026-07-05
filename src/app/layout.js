@@ -1,6 +1,18 @@
+import { Instrument_Serif, Inter_Tight } from "next/font/google";
 import "./globals.css";
 import LenisSmoothScroll from "@/components/SmoothScroll/Lenis";
 import Navbar from "@/components/Navbar";
+
+const interTight = Inter_Tight({
+  subsets: ["latin"],
+  variable: "--font-inter-tight",
+});
+
+const fontSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-instrument-serif",
+});
 
 export const metadata = {
   title: "Create Next App",
@@ -10,7 +22,9 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body className="antialiased">
+      <body
+        className={`${interTight.variable} ${fontSerif.variable} antialiased`}
+      >
         <LenisSmoothScroll />
         <Navbar/>
         {children}
