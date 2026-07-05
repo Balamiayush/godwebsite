@@ -10,14 +10,12 @@ if (typeof window !== "undefined") {
 }
 
 const slideData = [
-  { title: "Mount Fuji", src: "https://images.pexels.com/photos/36697124/pexels-photo-36697124.jpeg" },
+  { title: "Nepali ktm", src: "https://images.pexels.com/photos/36697124/pexels-photo-36697124.jpeg" },
   { title: "Lakha", src: "https://images.pexels.com/photos/30153989/pexels-photo-30153989.jpeg" },
   { title: "Kumari", src: "https://images.unsplash.com/photo-1720867543317-4cb7a30e6b99?q=80&w=1169&auto=format&fit=crop" },
   { title: "Nara", src: "https://images.unsplash.com/photo-1764769759517-84efd7a6410d?q=80&w=687&auto=format&fit=crop" },
   { title: "Mahakali Dance", src: "https://images.unsplash.com/photo-1622598661631-3a46559a4817?q=80&w=687&auto=format&fit=crop" },
-  { title: "Shirakawa", src: "https://images.unsplash.com/photo-1536098561742-ca998e48cbcc?q=80&w=536&auto=format" },
-  { title: "Itsukushima", src: "https://plus.unsplash.com/premium_photo-1666700698920-d2d2bba589f8?q=80&w=1032&auto=format" },
-  { title: "Kamakura", src: "https://images.unsplash.com/photo-1524413840807-0c3cb6fa808d?q=80&w=870&auto=format" },
+
 ];
 
 export default function WebGLSlider() {
